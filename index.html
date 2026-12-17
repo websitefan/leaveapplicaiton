@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
@@ -60,6 +61,9 @@
       <button onclick="switchTab('applyTab')" id="tabBtn-applyTab" class="tab-btn px-4 py-2 font-medium text-sm text-slate-500 hover:text-slate-800 rounded-t-lg whitespace-nowrap">
         📝 提交請假申請 🔒
       </button>
+      <button onclick="switchTab('specialEventTab')" id="tabBtn-specialEventTab" class="tab-btn hidden px-4 py-2 font-medium text-sm text-slate-500 hover:text-slate-800 rounded-t-lg whitespace-nowrap">
+        🎉 特別項目申請 (Lunch/Retreat) 🔒
+      </button>
       <button onclick="switchTab('swapWfhTab')" id="tabBtn-swapWfhTab" class="tab-btn px-4 py-2 font-medium text-sm text-slate-500 hover:text-slate-800 rounded-t-lg whitespace-nowrap">
         🔄 同週 WFH 交換 🔒
       </button>
@@ -86,10 +90,7 @@
             <span>📅 同步至 Outlook 共享日曆</span>
           </button>
           <button onclick="exportHkHolidaysIcs()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 py-1.5 rounded-lg font-medium border border-slate-300 shadow-sm transition">
-            📥 加入公眾假期 (.ics)
-          </button>
-          <button onclick="openSpecialEventModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs px-3 py-1.5 rounded-lg font-bold flex items-center space-x-1 shadow-sm transition">
-            <span>🎉 特別項目 (Lunch / Retreat)</span>
+            📥 加入公眾假期 (2026-2027 .ics)
           </button>
         </div>
       </div>
@@ -102,7 +103,7 @@
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center space-x-1.5">
             <span class="w-3 h-3 rounded bg-amber-100 border border-amber-300 inline-block"></span>
-            <span class="text-slate-700 font-medium">特別項目 (Lunch / Retreat)</span>
+            <span class="text-slate-700 font-medium">特別項目 (已批核)</span>
           </div>
           <div class="flex items-center space-x-1.5">
             <span class="w-3 h-3 rounded bg-sky-50 border border-sky-200 inline-block"></span>
@@ -110,7 +111,7 @@
           </div>
           <div class="flex items-center space-x-1.5">
             <span class="w-3 h-3 rounded bg-indigo-50 border border-indigo-200 inline-block"></span>
-            <span class="text-slate-700 font-medium">一般請假 (AL / TO / 進修 / 外勤)</span>
+            <span class="text-slate-700 font-medium">一般請假 (AL / TO / MA / 進修 / 外勤)</span>
           </div>
           <div class="flex items-center space-x-1.5">
             <span class="w-3 h-3 rounded bg-rose-100 border border-rose-300 inline-block"></span>
@@ -118,7 +119,7 @@
           </div>
           <div class="flex items-center space-x-1.5">
             <span class="w-3 h-3 rounded bg-rose-500 inline-block"></span>
-            <span class="text-rose-600 font-bold">公眾假期 / 週末</span>
+            <span class="text-rose-600 font-bold">公眾假期 (2026-2027) / 週末</span>
           </div>
         </div>
       </div>
@@ -138,7 +139,7 @@
       </div>
     </section>
 
-    <!-- 模組 2: 提交請假申請 -->
+    <!-- 模組 2: 提交請假申請 (Admin 角色隱藏) -->
     <section id="applyTab" class="tab-content hidden space-y-4">
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl mx-auto space-y-4">
         <h2 class="text-base font-bold text-slate-800 border-b pb-3 flex items-center justify-between">
@@ -156,54 +157,55 @@
               <label class="block font-semibold text-slate-700 mb-1">假別：</label>
               <select id="applyLeaveType" class="w-full border rounded-lg p-2 bg-white" onchange="handleLeaveTypeChange(this.value)" required>
                 <option value="AL">年假 (AL)</option>
-                <option value="TO">補假 (TO)</option>
+                <option value="TO">補假 (TO) - 最少0.5小時，上限2天</option>
+                <option value="MA">醫療預約 (Medical Appointment) - 5分鐘/節，15分~2小時</option>
+                <option value="Outside">外勤公幹 (Outside Work) - 5分鐘/節</option>
                 <option value="SL">病假 (SL) - 不扣減在校當值人數</option>
                 <option value="Study">進修假 (Study Leave)</option>
-                <option value="Outside">外勤公幹 (Outside Work)</option>
               </select>
             </div>
           </div>
 
-          <!-- TO 專屬自訂時間設定區 (15分鐘一節，至少1.5小時) -->
-          <div id="divToTimeOptions" class="hidden p-3 bg-amber-50/80 rounded-lg border border-amber-200 space-y-3">
+          <!-- 自訂時間設定區 (TO / MA / Outside Work) -->
+          <div id="divCustomTimeOptions" class="hidden p-3 bg-amber-50/80 rounded-lg border border-amber-200 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="font-bold text-amber-900">⏰ 補假 (TO) 時間設定模式：</span>
+              <span class="font-bold text-amber-900" id="customTimeHeaderTitle">⏰ 時間設定模式：</span>
               <div class="flex items-center space-x-3">
-                <label class="inline-flex items-center space-x-1 cursor-pointer">
-                  <input type="radio" name="toTimeMode" value="SESSION" checked onchange="toggleToTimeMode(this.value)" class="text-indigo-600">
+                <label class="inline-flex items-center space-x-1 cursor-pointer" id="lblRadioSessionContainer">
+                  <input type="radio" name="customTimeMode" value="SESSION" checked onchange="toggleCustomTimeMode(this.value)" class="text-indigo-600">
                   <span>按時段 (全日/上午/下午)</span>
                 </label>
                 <label class="inline-flex items-center space-x-1 cursor-pointer">
-                  <input type="radio" name="toTimeMode" value="HOURLY" onchange="toggleToTimeMode(this.value)" class="text-indigo-600">
-                  <span class="font-bold text-amber-800">按特定時間 (15分鐘為單位)</span>
+                  <input type="radio" name="customTimeMode" value="HOURLY" onchange="toggleCustomTimeMode(this.value)" class="text-indigo-600">
+                  <span class="font-bold text-amber-800" id="lblCustomHourlyRadio">按特定時間</span>
                 </label>
               </div>
             </div>
 
             <!-- 自訂特定時間輸入框 -->
-            <div id="divToHourlyInputs" class="hidden space-y-2 pt-2 border-t border-amber-200">
+            <div id="divCustomHourlyInputs" class="hidden space-y-2 pt-2 border-t border-amber-200">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">請假日期：</label>
-                  <input type="date" id="toHourlyDate" class="w-full border rounded-lg p-2 bg-white">
+                  <label class="block font-semibold text-slate-700 mb-1">日期：</label>
+                  <input type="date" id="customHourlyDate" class="w-full border rounded-lg p-2 bg-white">
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">開始時間 (15分一節)：</label>
-                  <input type="time" id="toStartTime" step="900" class="w-full border rounded-lg p-2 bg-white" value="09:00" onchange="calcToHours()">
+                  <label class="block font-semibold text-slate-700 mb-1">開始時間：</label>
+                  <input type="time" id="customStartTime" step="300" class="w-full border rounded-lg p-2 bg-white" value="09:00" onchange="calcCustomHours()">
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-700 mb-1">結束時間 (15分一節)：</label>
-                  <input type="time" id="toEndTime" step="900" class="w-full border rounded-lg p-2 bg-white" value="10:30" onchange="calcToHours()">
+                  <label class="block font-semibold text-slate-700 mb-1">結束時間：</label>
+                  <input type="time" id="customEndTime" step="300" class="w-full border rounded-lg p-2 bg-white" value="10:00" onchange="calcCustomHours()">
                 </div>
               </div>
               <div class="flex justify-between items-center text-[11px] text-amber-800 font-medium px-1">
-                <span>⏱️ 計算時長：<b id="toCalcHoursText" class="text-indigo-700">1.5 小時 (90 分鐘)</b></span>
-                <span class="text-rose-600 font-bold">* 規定：必須以 15 分鐘為一節，至少請 1.5 小時</span>
+                <span>⏱️ 計算時長：<b id="customCalcHoursText" class="text-indigo-700">1.00 小時 (60 分鐘)</b></span>
+                <span id="customRuleNoticeText" class="text-rose-600 font-bold">* 規定提示</span>
               </div>
             </div>
           </div>
 
-          <!-- 一般時段/區間設定區 (可選某時段的上午/下午/全日 至 某時段的上午/下午/全日) -->
+          <!-- 一般時段/區間設定區 -->
           <div id="divStandardDateSession" class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
             <div class="flex items-center space-x-4">
               <span class="font-bold text-slate-700">日期設定模式：</span>
@@ -211,7 +213,7 @@
                 <input type="radio" name="applyDateMode" value="SINGLE" checked onchange="toggleApplyDateMode(this.value)" class="text-indigo-600">
                 <span>單日 (Single Day)</span>
               </label>
-              <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+              <label class="inline-flex items-center space-x-1.5 cursor-pointer" id="lblPeriodModeContainer">
                 <input type="radio" name="applyDateMode" value="PERIOD" onchange="toggleApplyDateMode(this.value)" class="text-indigo-600">
                 <span class="font-semibold text-indigo-700">連續期間 (Period)</span>
               </label>
@@ -274,14 +276,16 @@
           <!-- 備註 -->
           <div>
             <label class="block font-semibold text-slate-700 mb-1">備註：</label>
-            <input type="text" id="applyRemark" placeholder="選填備註或說明" class="w-full border rounded-lg p-2 bg-white">
+            <input type="text" id="applyRemark" placeholder="選填備註或外勤公幹/醫療預約說明" class="w-full border rounded-lg p-2 bg-white">
           </div>
 
-          <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 leading-relaxed">
+          <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 leading-relaxed text-[11px]">
             <b>🛡️ 硬性系統規則提醒：</b><br>
-            1. <b>人手檢驗</b>：若設立期間 (Period)，系統將自動排除週末與法定紅日，逐日逐時段檢查在校當值人數是否滿足最低門檻。<br>
-            2. <b>嚴禁 AL 與 TO 相連</b>：工作半日（跳過週末及紅日）前後嚴禁 AL 與 TO 接續請假。<br>
-            3. <b>TO 時間規則</b>：若選擇具體時間，必須為 15 分鐘為單位（如 09:15, 14:45），且至少請滿 1.5 小時。
+            1. <b>補假 (TO)</b>：最少 0.5 小時 (30 分鐘)，單次申請上限最多 2 天。<br>
+            2. <b>醫療預約 (MA)</b>：以 5 分鐘為單位，最少 0.25 小時 (15 分鐘)，上限 2 小時。<br>
+            3. <b>外勤公幹 (Outside Work)</b>：以 5 分鐘為單位一節。<br>
+            4. <b>嚴禁 AL 與 TO 相連</b>：工作半日（跳過週末及紅日）前後嚴禁 AL 與 TO 相連請假。<br>
+            5. <b>最低駐校人手檢驗</b>：病假 (SL) 不扣減駐校名額，其餘假別若導致在校人手低於下限將自動攔截。
           </div>
 
           <div class="flex justify-end pt-2">
@@ -290,6 +294,58 @@
             </button>
           </div>
         </form>
+      </div>
+    </section>
+
+    <!-- 模組 2.5: 特別項目 (Lunch / Retreat) 申請 (全體成員/Admin/Head_SA皆可申請，需Head_SA批核) -->
+    <section id="specialEventTab" class="tab-content hidden space-y-4">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 max-w-2xl mx-auto space-y-4">
+        <h2 class="text-base font-bold text-slate-800 border-b pb-3 flex items-center justify-between">
+          <span>🎉 特別項目 (Lunch / Retreat) 申請</span>
+          <span class="text-xs font-normal text-slate-500">每位成員、Admin、Head of SA 均可提報 &bull; 需經 Head of SA 批核</span>
+        </h2>
+
+        <form onsubmit="handleSaveSpecialEventFromTab(event)" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-semibold mb-1 text-slate-700">活動名稱：</label>
+            <input type="text" id="tabSpecialEventTitle" placeholder="例如: Christmas Lunch / Team Retreat / 迎新工作坊" class="w-full border rounded-lg p-2" required>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold mb-1 text-slate-700">活動日期：</label>
+              <input type="date" id="tabSpecialEventDate" class="w-full border rounded-lg p-2" required>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-700">時段類型：</label>
+              <select id="tabSpecialEventSession" class="w-full border rounded-lg p-2" onchange="toggleTabSpecialEventTime(this.value)">
+                <option value="ALL">全日 (All Day)</option>
+                <option value="AM">上午 (AM)</option>
+                <option value="PM">下午 (PM)</option>
+                <option value="CUSTOM">自訂時間</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="tabCustomTimeDiv" class="hidden">
+            <label class="block font-semibold mb-1 text-slate-700">自訂時間 (例如 12:30 - 14:30)：</label>
+            <input type="text" id="tabSpecialEventTime" placeholder="12:30 - 14:00" class="w-full border rounded-lg p-2">
+          </div>
+
+          <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 leading-relaxed text-[11px]">
+            📌 <b>審核說明：</b>提交後項目處於「待審批 (Pending)」狀態。經 Head of Student Affairs 核准後，活動會以金色標籤於首頁日曆公開發布。
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-6 py-2 rounded-lg text-xs shadow transition">
+              送出特別項目申請
+            </button>
+          </div>
+        </form>
+
+        <div class="border-t pt-4 space-y-2">
+          <h4 class="font-bold text-xs text-slate-700">特別項目申請與審核進度清單：</h4>
+          <div id="tabSpecialEventsList" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+        </div>
       </div>
     </section>
 
@@ -353,13 +409,16 @@
       </div>
     </section>
 
-    <!-- 模組 5: Head of Student Affairs 審批 & 後台 -->
+    <!-- 模組 5: Head of Student Affairs 審批 & 後台 (含 Audit Trail 與 私隱建議) -->
     <section id="adminTab" class="tab-content hidden space-y-6">
 
       <!-- 子分頁導覽 -->
       <div class="flex space-x-2 border-b border-amber-200 pb-2 overflow-x-auto">
         <button onclick="switchAdminSubTab('subTab-approvals')" id="btn-subTab-approvals" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-900 shadow-sm">
           👑 待審批請假單 (<span id="subPendingCount">0</span>)
+        </button>
+        <button onclick="switchAdminSubTab('subTab-specialApprovals')" id="btn-subTab-specialApprovals" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border hover:bg-slate-50">
+          🎉 特別項目批核 (<span id="subSpecialPendingCount">0</span>)
         </button>
         <button onclick="switchAdminSubTab('subTab-minStaff')" id="btn-subTab-minStaff" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border hover:bg-slate-50">
           🛡️ 最低駐校人手門檻規則
@@ -370,14 +429,23 @@
         <button onclick="switchAdminSubTab('subTab-members')" id="btn-subTab-members" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border hover:bg-slate-50">
           👥 團隊成員管理與密碼重設
         </button>
+        <button onclick="switchAdminSubTab('subTab-audit')" id="btn-subTab-audit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border hover:bg-slate-50">
+          📋 系統審計日誌 (Audit Trail)
+        </button>
+        <button onclick="switchAdminSubTab('subTab-privacy')" id="btn-subTab-privacy" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-600 border hover:bg-slate-50">
+          🔒 私隱外洩防護指引
+        </button>
       </div>
 
       <!-- 子區塊 1: 待審批請假清單 -->
       <div id="subTab-approvals" class="admin-subcontent bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="text-base font-bold text-slate-800 border-b pb-2 flex items-center justify-between">
-          <span>👑 待批核請假申請</span>
-          <span class="text-xs text-slate-500 font-normal">僅限 Head of Student Affairs / Admin 審批</span>
-        </h2>
+        <div class="border-b pb-2 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">👑 待批核請假申請</h2>
+            <p class="text-xs text-slate-500" id="approvalPermissionNotice">僅限 Head of Student Affairs 擁有批核權；Admin 僅作紀錄檢視。</p>
+          </div>
+          <span id="roleApprovalBadge" class="badge bg-indigo-100 text-indigo-800">檢視模式</span>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -393,6 +461,17 @@
             <tbody id="pendingApprovalBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- 子區塊 1.5: 特別項目批核專區 (Head of SA 專屬) -->
+      <div id="subTab-specialApprovals" class="admin-subcontent hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div class="border-b pb-2 flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">🎉 特別項目 (Lunch / Retreat) 審批管理</h3>
+            <p class="text-xs text-slate-500">審批全體成員及 Admin 提報之節慶聚餐、工作坊或團隊活動。</p>
+          </div>
+        </div>
+        <div id="adminSpecialEventApprovalList" class="space-y-2 text-xs"></div>
       </div>
 
       <!-- 子區塊 2: 某時段最低駐校輔導員人數設定 -->
@@ -572,7 +651,7 @@
         </div>
       </div>
 
-      <!-- 子區塊 4: 團隊成員管理與密碼重設 -->
+      <!-- 子區塊 4: 團隊成員管理與密碼重設 (支援修改代號) -->
       <div id="subTab-members" class="admin-subcontent hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <h2 class="text-base font-bold text-slate-800 border-b pb-2">👥 團隊成員管理與密碼重設</h2>
 
@@ -618,6 +697,80 @@
           </table>
         </div>
       </div>
+
+      <!-- 子區塊 5: 系統審計日誌 (Audit Trail) -->
+      <div id="subTab-audit" class="admin-subcontent hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap justify-between items-center border-b pb-3 gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-800">📋 系統審計日誌 (Audit Trail)</h3>
+            <p class="text-xs text-slate-500">自動記錄所有關鍵操作（請假審批、密碼重設、人員異動、特別項目審查與排程調動）。</p>
+          </div>
+          <button onclick="exportAuditTrailCsv()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg text-xs border border-slate-300 shadow-sm transition">
+            📥 匯出 Audit Trail (CSV)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 font-bold text-slate-600">
+                <th class="p-2.5">時間戳 (Timestamp)</th>
+                <th class="p-2.5">操作者</th>
+                <th class="p-2.5">操作類別</th>
+                <th class="p-2.5">操作詳情</th>
+              </tr>
+            </thead>
+            <tbody id="auditTrailTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 子區塊 6: 保障私隱外洩建議 -->
+      <div id="subTab-privacy" class="admin-subcontent hidden bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+        <div class="border-b pb-2">
+          <h3 class="text-base font-bold text-slate-800">🔒 保障私隱外洩建議與資安最佳實踐</h3>
+          <p class="text-xs text-slate-500">針對輔導團隊內部請假、出勤與 Outlook 行事曆同步之隱私合規指導。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 bg-indigo-50/60 rounded-xl border border-indigo-200 space-y-2">
+            <div class="font-bold text-indigo-900 flex items-center space-x-1">
+              <span>👤</span> <span>1. 全面代號制度 (De-identification)</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              系統全面採用內部代號（如 T, K, F, S, M），不在前端日曆與標籤儲存全名或員工編號（Staff ID），防止訪客模式與跨部門瀏覽時辨識具體個人身分。
+            </p>
+          </div>
+
+          <div class="p-4 bg-rose-50/60 rounded-xl border border-rose-200 space-y-2">
+            <div class="font-bold text-rose-900 flex items-center space-x-1">
+              <span>🩺</span> <span>2. 病假 (SL) 及醫療預約 (MA) 醫療隱私保護</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              醫療診斷細節嚴格保密，日曆上僅標示「SL」或「MA」，不外洩任何就醫科別或病況。且病假不扣減駐校人手，避免人手反推隱私。
+            </p>
+          </div>
+
+          <div class="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-2">
+            <div class="font-bold text-amber-900 flex items-center space-x-1">
+              <span>🔑</span> <span>3. iCal 訂閱網址金鑰保護</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Google Apps Script 產生的 Web App URL 為授權專屬端點，切勿在公開論壇或校外通訊軟體傳播。若懷疑外流，可在 GAS 後台重新發布版本撤銷舊連結。
+            </p>
+          </div>
+
+          <div class="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-2">
+            <div class="font-bold text-emerald-900 flex items-center space-x-1">
+              <span>⚖️</span> <span>4. 職責分離與最小權限 (SoD)</span>
+            </div>
+            <p class="text-slate-600 leading-relaxed">
+              Admin 角色已設為唯讀檢視，不具備批准請假之權限，且不設提交請假入口；所有審批專屬於 Head of Student Affairs，防範越權行為。
+            </p>
+          </div>
+        </div>
+      </div>
+
     </section>
 
   </main>
@@ -672,51 +825,7 @@
     </div>
   </div>
 
-  <!-- 彈窗 2: 特別項目 (Special Event) 管理 -->
-  <div id="specialEventModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
-      <div class="flex justify-between items-center border-b pb-3">
-        <h3 class="text-base font-bold text-slate-800">🎉 管理特別項目 (Lunch / Retreat)</h3>
-        <button onclick="closeSpecialEventModal()" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
-      </div>
-      <form onsubmit="handleSaveSpecialEvent(event)" class="space-y-3 text-xs">
-        <input type="hidden" id="specialEventId">
-        <div>
-          <label class="block font-semibold mb-1">活動名稱：</label>
-          <input type="text" id="specialEventTitle" placeholder="例如: Christmas Lunch / Team Retreat" class="w-full border rounded p-2" required>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold mb-1">活動日期：</label>
-            <input type="date" id="specialEventDate" class="w-full border rounded p-2" required>
-          </div>
-          <div>
-            <label class="block font-semibold mb-1">時段類型：</label>
-            <select id="specialEventSession" class="w-full border rounded p-2" onchange="toggleTimeInput(this.value)">
-              <option value="ALL">全日 (All Day)</option>
-              <option value="AM">上午 (AM)</option>
-              <option value="PM">下午 (PM)</option>
-              <option value="CUSTOM">自訂時間</option>
-            </select>
-          </div>
-        </div>
-        <div id="customTimeDiv" class="hidden">
-          <label class="block font-semibold mb-1">自訂時間 (如 12:30 - 14:30)：</label>
-          <input type="text" id="specialEventTime" placeholder="12:30 - 14:00" class="w-full border rounded p-2">
-        </div>
-        <div class="flex justify-end space-x-2 pt-2">
-          <button type="button" onclick="closeSpecialEventModal()" class="px-3 py-1.5 bg-slate-100 rounded">取消</button>
-          <button type="submit" class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 font-bold rounded text-slate-900">儲存項目</button>
-        </div>
-      </form>
-      <div class="border-t pt-3">
-        <h4 class="font-bold text-xs mb-2">現有特別項目列表：</h4>
-        <div id="specialEventsList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 彈窗 3: 登入視窗 -->
+  <!-- 彈窗 2: 登入視窗 -->
   <div id="loginModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
       <h3 class="text-base font-bold text-slate-800 border-b pb-2">🔑 登入團隊管理系統</h3>
@@ -740,7 +849,7 @@
     </div>
   </div>
 
-  <!-- 彈窗 4: 帳號設定 (修改密碼與自訂電郵) -->
+  <!-- 彈窗 3: 帳號設定 (修改密碼與自訂電郵) -->
   <div id="profileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
       <h3 class="text-base font-bold text-slate-800 border-b pb-2">⚙️ 個人帳號設定</h3>
@@ -788,6 +897,27 @@
       "admin": { role: "admin", pass: "3746", email: "" }
     };
 
+    // 系統審計日誌 (Audit Trail)
+    let auditLogs = [
+      { id: "LOG-01", timestamp: "2026-12-01 09:00:00", operator: "System", category: "系統初始化", details: "系統服務成功啟動，載入基礎人手與公眾假期庫。" }
+    ];
+
+    function addAuditLog(category, details, operator = null) {
+      const op = operator || currentUser || "System";
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ts = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      auditLogs.unshift({
+        id: "LOG-" + String(auditLogs.length + 1).padStart(2, '0'),
+        timestamp: ts,
+        operator: op,
+        category,
+        details
+      });
+      renderAuditTrail();
+    }
+
     // 最低駐校人手基準設定
     let defaultBaseMinStaff = 2;
     let baseMinStaff = 2;
@@ -803,24 +933,44 @@
       { id: "wfh-2", user: "K", mode: "SINGLE_DATE", startDate: "2026-12-18", endDate: "2026-12-18", weekday: null, session: "FULL" }
     ];
 
-    // 特別項目列表
+    // 特別項目列表 (status: Approved | Pending)
     let specialEvents = [
-      { id: "sp-1", title: "Christmas Lunch", date: "2026-12-23", session: "PM", time: "12:30 - 14:30" },
-      { id: "sp-2", title: "Team Retreat", date: "2026-12-30", session: "ALL", time: "全日" }
+      { id: "sp-1", title: "Christmas Lunch", date: "2026-12-23", session: "PM", time: "12:30 - 14:30", createdBy: "head_sa", status: "Approved" },
+      { id: "sp-2", title: "Team Retreat", date: "2026-12-30", session: "ALL", time: "全日", createdBy: "head_sa", status: "Approved" }
     ];
 
-    // 香港法定假期紀錄 (2026 年 12 月)
+    // 香港法定公眾假期庫 (2026 年底 與 2027 年全體 17 天憲報紅日)
     const hkHolidays = {
+      // 2026
       "2026-12-25": "聖誕節",
-      "2026-12-26": "聖誕節後第一個周日"
+      "2026-12-26": "聖誕節後第一個周日",
+
+      // 2027
+      "2027-01-01": "一月一日 (元旦)",
+      "2027-02-06": "農曆年初一",
+      "2027-02-08": "農曆年初三",
+      "2027-02-09": "農曆年初四 (補假)",
+      "2027-03-26": "耶穌受難節",
+      "2027-03-27": "耶穌受難節翌日",
+      "2027-03-29": "復活節星期一",
+      "2027-04-05": "清明節",
+      "2027-05-01": "勞動節",
+      "2027-05-13": "佛誕",
+      "2027-06-09": "端午節",
+      "2027-07-01": "香港特區成立紀念日",
+      "2027-09-16": "中秋節翌日",
+      "2027-10-01": "國慶日",
+      "2027-10-08": "重陽節",
+      "2027-12-25": "聖誕節",
+      "2027-12-27": "聖誕節後第一個周日"
     };
 
-    // 請假紀錄 (支援單日、期間、以及特定時段/時間)
+    // 請假紀錄
     let leaveApplications = [
       { id: "LV-101", applicant: "T", type: "AL", startDate: "2026-12-14", endDate: "2026-12-14", startSession: "FULL", endSession: "FULL", sessionDisplay: "全日", remark: "年假休息", status: "Approved" },
       { id: "LV-102", applicant: "K", type: "SL", startDate: "2026-12-16", endDate: "2026-12-16", startSession: "AM", endSession: "AM", sessionDisplay: "上午", remark: "喉嚨發炎睇醫生", status: "Approved" },
-      { id: "LV-103", applicant: "S", type: "TO", startDate: "2026-12-18", endDate: "2026-12-18", startSession: "PM", endSession: "PM", sessionDisplay: "14:15 - 16:45 (2.5小時)", remark: "處理私人事務", status: "Pending" },
-      { id: "LV-104", applicant: "M", type: "AL", startDate: "2026-12-22", endDate: "2026-12-23", startSession: "PM", endSession: "AM", sessionDisplay: "22/12 下午 至 23/12 上午", remark: "短休", status: "Approved" }
+      { id: "LV-103", applicant: "S", type: "TO", startDate: "2026-12-18", endDate: "2026-12-18", startSession: "PM", endSession: "PM", sessionDisplay: "14:00 - 15:30 (1.50小時)", remark: "處理私人事務", status: "Pending" },
+      { id: "LV-104", applicant: "M", type: "MA", startDate: "2026-12-21", endDate: "2026-12-21", startSession: "AM", endSession: "AM", sessionDisplay: "10:15 - 11:30 (1.25小時)", remark: "牙科覆診檢查", status: "Approved" }
     ];
 
     // ==========================================
@@ -830,7 +980,8 @@
       renderCalendar();
       updateAuthUI();
       renderLeaveTable();
-      renderSpecialEventsList();
+      renderTabSpecialEventsList();
+      renderAuditTrail();
     });
 
     // ==========================================
@@ -840,6 +991,12 @@
       if (tabId !== 'calendarTab' && !currentUser) {
         alert("🔒 該功能需要登入後方可存取。請先登入系統！");
         openLoginModal();
+        return;
+      }
+
+      // Admin 角色不可提交請假申請
+      if (tabId === 'applyTab' && currentUser && users[currentUser].role === 'admin') {
+        alert("⚠️ 系統安全限制：Admin 帳號僅負責管理與檢視，不設提交請假申請功能！");
         return;
       }
 
@@ -859,6 +1016,7 @@
 
       if (tabId === 'statsTab') renderLeaveTable();
       if (tabId === 'adminTab') renderAdminDashboard();
+      if (tabId === 'specialEventTab') renderTabSpecialEventsList();
       if (tabId === 'swapWfhTab') populateSwapUsers();
     }
 
@@ -867,7 +1025,7 @@
       const activeContent = document.getElementById(subTabId);
       if (activeContent) activeContent.classList.remove('hidden');
 
-      ['approvals', 'minStaff', 'wfhManage', 'members'].forEach(name => {
+      ['approvals', 'specialApprovals', 'minStaff', 'wfhManage', 'members', 'audit', 'privacy'].forEach(name => {
         const btn = document.getElementById(`btn-subTab-${name}`);
         if (btn) {
           if (`subTab-${name}` === subTabId) {
@@ -877,6 +1035,9 @@
           }
         }
       });
+
+      if (subTabId === 'subTab-audit') renderAuditTrail();
+      if (subTabId === 'subTab-specialApprovals') renderAdminSpecialApprovals();
     }
 
     // ==========================================
@@ -890,15 +1051,12 @@
         if (rule.session !== 'FULL' && session !== 'FULL' && rule.session !== session) {
           continue;
         }
-
         if (rule.mode === 'SINGLE_DATE' && rule.startDate === dateStr) {
           return rule.requiredCount;
         }
-
         if (rule.mode === 'DATE_RANGE' && dateStr >= rule.startDate && dateStr <= rule.endDate) {
           return rule.requiredCount;
         }
-
         if (rule.mode === 'RANGE_WEEKDAY' && dateStr >= rule.startDate && dateStr <= rule.endDate) {
           if (dayOfWeek === parseInt(rule.weekday)) {
             return rule.requiredCount;
@@ -930,19 +1088,15 @@
         if (l.applicant !== user || l.status !== 'Approved') return false;
         if (dateStr < l.startDate || dateStr > (l.endDate || l.startDate)) return false;
 
-        // 判斷該日在區間內所屬時段
         if (dateStr === l.startDate && dateStr === l.endDate) {
           if (l.startSession === 'FULL' || session === 'FULL' || l.startSession === session) return true;
         } else if (dateStr === l.startDate) {
-          // 首日
           if (l.startSession === 'FULL' || l.startSession === session) return true;
           if (l.startSession === 'PM' && session === 'PM') return true;
         } else if (dateStr === l.endDate) {
-          // 尾日
           if (l.endSession === 'FULL' || l.endSession === session) return true;
           if (l.endSession === 'AM' && session === 'AM') return true;
         } else {
-          // 中間日全日請假
           return true;
         }
         return false;
@@ -990,16 +1144,14 @@
         const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
         const holidayName = hkHolidays[dateStr];
 
-        // 尋找此日生效之請假
         let dayLeaves = leaveApplications.filter(l => 
           l.status === "Approved" && 
           dateStr >= l.startDate && 
           dateStr <= (l.endDate || l.startDate)
         );
 
-        let dayEvents = specialEvents.filter(e => e.date === dateStr);
+        let dayEvents = specialEvents.filter(e => e.date === dateStr && e.status === "Approved");
 
-        // 今日 WFH 同事
         let dayWfhUsers = [];
         Object.keys(users).filter(u => users[u].role === 'counselor').forEach(u => {
           if (isUserWfhOnDate(u, dateStr, 'FULL') || isUserWfhOnDate(u, dateStr, 'AM') || isUserWfhOnDate(u, dateStr, 'PM')) {
@@ -1007,7 +1159,6 @@
           }
         });
 
-        // AM 當值與門檻計算
         const amDuty = calculateOnDutyCount(dateStr, 'AM');
         const amReq = getMinStaffRequirement(dateStr, 'AM');
 
@@ -1019,7 +1170,7 @@
                 ${holidayName ? `<span class="text-[10px] text-rose-600 font-bold">${holidayName}</span>` : ''}
               </div>
 
-              <!-- 特別項目 (金色/琥珀色) -->
+              <!-- 特別項目 (金色/琥珀色 - 限 Approved) -->
               <div class="space-y-1 mb-1">
                 ${dayEvents.map(e => `
                   <div class="bg-amber-100 border border-amber-300 text-amber-900 px-1 py-0.5 rounded text-[10px] font-bold truncate" title="${e.title} (${e.time})">
@@ -1038,7 +1189,7 @@
                 `).join('')}
               </div>
 
-              <!-- 請假 / SL (一般假灰藍/紫，SL 淺紅) -->
+              <!-- 請假 / SL / MA (一般假灰藍/紫，SL 淺紅) -->
               <div class="space-y-0.5">
                 ${dayLeaves.map(l => {
                   let badgeSession = l.startSession;
@@ -1079,62 +1230,130 @@
     }
 
     // ==========================================
-    // 特別項目 (Special Events) 管理
+    // 特別項目 (Special Events) 申請與批核 (需 head_sa 批核)
     // ==========================================
-    function openSpecialEventModal() {
-      document.getElementById('specialEventModal').classList.remove('hidden');
-      renderSpecialEventsList();
-    }
-    function closeSpecialEventModal() {
-      document.getElementById('specialEventModal').classList.add('hidden');
-    }
-    function toggleTimeInput(val) {
-      document.getElementById('customTimeDiv').classList.toggle('hidden', val !== 'CUSTOM');
+    function toggleTabSpecialEventTime(val) {
+      document.getElementById('tabCustomTimeDiv').classList.toggle('hidden', val !== 'CUSTOM');
     }
 
-    function handleSaveSpecialEvent(e) {
+    function handleSaveSpecialEventFromTab(e) {
       e.preventDefault();
-      const title = document.getElementById('specialEventTitle').value.trim();
-      const date = document.getElementById('specialEventDate').value;
-      const session = document.getElementById('specialEventSession').value;
+      const title = document.getElementById('tabSpecialEventTitle').value.trim();
+      const date = document.getElementById('tabSpecialEventDate').value;
+      const session = document.getElementById('tabSpecialEventSession').value;
       let time = session === 'ALL' ? '全日' : (session === 'AM' ? '上午' : '下午');
       if (session === 'CUSTOM') {
-        time = document.getElementById('specialEventTime').value.trim() || '自訂時間';
+        time = document.getElementById('tabSpecialEventTime').value.trim() || '自訂時間';
       }
 
+      const isHeadSa = currentUser && users[currentUser].role === 'head_sa';
+      const status = isHeadSa ? 'Approved' : 'Pending';
+
+      const newId = "sp-" + Date.now();
       specialEvents.push({
-        id: "sp-" + Date.now(),
-        title, date, session, time
+        id: newId,
+        title, date, session, time,
+        createdBy: currentUser || 'Member',
+        status
       });
 
+      addAuditLog("特別項目提報", `[${currentUser}] 提出特別項目 [${title}] 於 ${date} (${time})，狀態: ${status}`);
+
       renderCalendar();
-      renderSpecialEventsList();
-      alert("✅ 特別項目已新增！");
-      document.getElementById('specialEventTitle').value = "";
+      renderTabSpecialEventsList();
+      renderAdminSpecialApprovals();
+
+      if (isHeadSa) {
+        alert("✅ 特別項目已由 Head of Student Affairs 建立並直接發布至團隊日曆！");
+      } else {
+        alert("📝 特別項目申請已成功提交！此項目需經 Head of Student Affairs 批准後方會在日曆公開。");
+      }
+      document.getElementById('tabSpecialEventTitle').value = "";
     }
 
-    function renderSpecialEventsList() {
-      const container = document.getElementById('specialEventsList');
+    function renderTabSpecialEventsList() {
+      const container = document.getElementById('tabSpecialEventsList');
       if (!container) return;
       if (specialEvents.length === 0) {
-        container.innerHTML = `<div class="text-slate-400">目前沒有特別項目</div>`;
+        container.innerHTML = `<div class="text-slate-400">目前沒有特別項目記錄</div>`;
         return;
       }
+
+      const isHeadSa = currentUser && users[currentUser].role === 'head_sa';
+
       container.innerHTML = specialEvents.map(e => `
-        <div class="p-2 bg-slate-50 border rounded flex justify-between items-center">
+        <div class="p-2.5 bg-slate-50 border rounded-lg flex justify-between items-center">
           <div>
-            <span class="font-bold">${e.date}</span>: ${e.title} <span class="text-slate-500">(${e.time})</span>
+            <div class="font-bold flex items-center space-x-1.5">
+              <span>${e.date}: ${e.title}</span>
+              <span class="badge ${e.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${e.status === 'Approved' ? '已核准發布' : '待 Head of SA 批核'}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">時段: ${e.time} &bull; 提報人: ${e.createdBy || '-'}</div>
           </div>
-          <button onclick="deleteSpecialEvent('${e.id}')" class="text-rose-600 hover:text-rose-800 font-bold px-2 py-0.5 text-xs">刪除</button>
+          <div class="flex items-center space-x-2">
+            ${(isHeadSa && e.status === 'Pending') ? `
+              <button onclick="approveSpecialEvent('${e.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded text-xs">批准發布</button>
+            ` : ''}
+            ${(isHeadSa || e.createdBy === currentUser) ? `
+              <button onclick="deleteSpecialEvent('${e.id}')" class="text-rose-600 hover:text-rose-800 font-bold px-1.5 py-1 text-xs">刪除</button>
+            ` : ''}
+          </div>
         </div>
       `).join('');
     }
 
-    function deleteSpecialEvent(id) {
-      if (!confirm("確定要刪除此特別項目嗎？")) return;
-      specialEvents = specialEvents.filter(e => e.id !== id);
+    function renderAdminSpecialApprovals() {
+      const container = document.getElementById('adminSpecialEventApprovalList');
+      const badge = document.getElementById('subSpecialPendingCount');
+      if (!container) return;
+
+      const pendingEvents = specialEvents.filter(e => e.status === "Pending");
+      if (badge) badge.innerText = pendingEvents.length;
+
+      const isHeadSa = currentUser && users[currentUser].role === 'head_sa';
+
+      if (pendingEvents.length === 0) {
+        container.innerHTML = `<div class="p-4 bg-slate-50 rounded text-center text-slate-400">目前沒有等待批核的特別項目。</div>`;
+        return;
+      }
+
+      container.innerHTML = pendingEvents.map(e => `
+        <div class="p-3 bg-amber-50/60 border border-amber-200 rounded-lg flex justify-between items-center">
+          <div>
+            <div class="font-bold text-amber-950">${e.date}: ${e.title} (${e.time})</div>
+            <div class="text-[11px] text-slate-500">提報人: ${e.createdBy} &bull; 申請單號: ${e.id}</div>
+          </div>
+          <div class="space-x-2">
+            ${isHeadSa ? `
+              <button onclick="approveSpecialEvent('${e.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1 rounded text-xs shadow-sm">批准並發布</button>
+              <button onclick="deleteSpecialEvent('${e.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1 rounded text-xs shadow-sm">拒絕/刪除</button>
+            ` : `
+              <span class="text-slate-400 font-semibold">唯讀 (需由 Head of SA 批核)</span>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function approveSpecialEvent(id) {
+      const ev = specialEvents.find(e => e.id === id);
+      if (!ev) return;
+      ev.status = "Approved";
+      addAuditLog("特別項目批核", `Head of SA 批准特別項目 [${ev.title}] (${ev.date})`);
+      renderTabSpecialEventsList();
+      renderAdminSpecialApprovals();
       renderCalendar();
-      renderSpecialEventsList();
+      alert(`✅ 特別項目 [${ev.title}] 已核准並即時同步發布至團隊日曆！`);
+    }
+
+    function deleteSpecialEvent(id) {
+      if (!confirm("確定要刪除/拒絕此特別項目嗎？")) return;
+      const ev = specialEvents.find(e => e.id === id);
+      specialEvents = specialEvents.filter(e => e.id !== id);
+      addAuditLog("特別項目刪除", `刪除特別項目: ${ev ? ev.title : id}`);
+      renderCalendar();
+      renderTabSpecialEventsList();
+      renderAdminSpecialApprovals();
     }
 
     // ==========================================
@@ -1152,6 +1371,7 @@
         currentUser = u;
         closeLoginModal();
         updateAuthUI();
+        addAuditLog("登入認證", `使用者 [${u}] 成功登入系統，角色: ${users[u].role}`);
         alert(`歡迎回來，${currentUser}！`);
       } else {
         alert("❌ 帳號或密碼不正確，請重新輸入。");
@@ -1159,9 +1379,11 @@
     }
 
     function handleLogout() {
+      const prevUser = currentUser;
       currentUser = null;
       updateAuthUI();
       switchTab('calendarTab');
+      addAuditLog("登出記錄", `使用者 [${prevUser}] 已安全登出系統。`, prevUser);
       alert("已安全登出系統。");
     }
 
@@ -1169,6 +1391,8 @@
       const loggedOutView = document.getElementById('loggedOutView');
       const loggedInView = document.getElementById('loggedInView');
       const adminTabBtn = document.getElementById('tabBtn-adminTab');
+      const applyTabBtn = document.getElementById('tabBtn-applyTab');
+      const specialEventTabBtn = document.getElementById('tabBtn-specialEventTab');
       const applyApplicantDisplay = document.getElementById('applyApplicantDisplay');
 
       if (currentUser) {
@@ -1176,13 +1400,22 @@
         loggedInView.classList.remove('hidden');
 
         let roleDisplay = "輔導員";
-        if (users[currentUser].role === 'head_sa') roleDisplay = "Head of SA";
-        if (users[currentUser].role === 'admin') roleDisplay = "Admin";
+        const role = users[currentUser].role;
+        if (role === 'head_sa') roleDisplay = "Head of SA";
+        if (role === 'admin') roleDisplay = "Admin";
 
         document.getElementById('navUserBadge').innerHTML = `<span>${currentUser}</span> <span class="bg-indigo-950 text-indigo-300 text-[10px] px-1.5 py-0.5 rounded">(${roleDisplay})</span>`;
         if (applyApplicantDisplay) applyApplicantDisplay.value = currentUser;
 
-        if (users[currentUser].role === 'head_sa' || users[currentUser].role === 'admin') {
+        if (specialEventTabBtn) specialEventTabBtn.classList.remove('hidden');
+
+        if (role === 'admin') {
+          applyTabBtn.classList.add('hidden');
+        } else {
+          applyTabBtn.classList.remove('hidden');
+        }
+
+        if (role === 'head_sa' || role === 'admin') {
           adminTabBtn.classList.remove('hidden');
         } else {
           adminTabBtn.classList.add('hidden');
@@ -1191,6 +1424,8 @@
         loggedOutView.classList.remove('hidden');
         loggedInView.classList.add('hidden');
         adminTabBtn.classList.add('hidden');
+        applyTabBtn.classList.remove('hidden');
+        if (specialEventTabBtn) specialEventTabBtn.classList.add('hidden');
       }
     }
 
@@ -1210,6 +1445,7 @@
       const newPass = document.getElementById('profileNewPass').value.trim();
       users[currentUser].email = email;
       if (newPass) users[currentUser].pass = newPass;
+      addAuditLog("個人帳號修改", `使用者 [${currentUser}] 更新了個人電郵與密碼設定。`);
       alert("✅ 個人帳號資料已更新！");
       closeProfileModal();
     }
@@ -1227,40 +1463,73 @@
       const newP = prompt(`系統已確認登記電郵 (${users[u].email})。\n請輸入您想設定的新密碼：`);
       if (newP) {
         users[u].pass = newP;
+        addAuditLog("密碼重設", `帳號 [${u}] 透過電郵驗證成功重設新密碼。`, u);
         alert("✅ 密碼重設成功，請使用新密碼登入！");
       }
     }
 
     // ==========================================
-    // 請假申請 (TO 15分鐘一節、跨時段區間設定)
+    // 請假申請 (TO: 最少0.5h上限2天 | MA: 5分/節，最少0.25h至多2h | Outside: 5分/節)
     // ==========================================
     function handleLeaveTypeChange(type) {
-      const divTo = document.getElementById('divToTimeOptions');
+      const divCustom = document.getElementById('divCustomTimeOptions');
+      const customTitle = document.getElementById('customTimeHeaderTitle');
+      const lblRadio = document.getElementById('lblCustomHourlyRadio');
+      const startInput = document.getElementById('customStartTime');
+      const endInput = document.getElementById('customEndTime');
+      const ruleText = document.getElementById('customRuleNoticeText');
+      const radioSessionContainer = document.getElementById('lblRadioSessionContainer');
+
       if (type === 'TO') {
-        divTo.classList.remove('hidden');
+        divCustom.classList.remove('hidden');
+        radioSessionContainer.classList.remove('hidden');
+        customTitle.innerText = "⏰ 補假 (TO) 時間設定模式：";
+        lblRadio.innerText = "按特定時間 (可自訂)";
+        startInput.step = "300";
+        endInput.step = "300";
+        ruleText.innerText = "* 規定：單次至少 0.5 小時 (30 分鐘)，且上限最多 2 天";
+      } else if (type === 'MA') {
+        divCustom.classList.remove('hidden');
+        radioSessionContainer.classList.add('hidden'); // MA 專注於特定預約時段
+        customTitle.innerText = "⏰ 醫療預約 (Medical Appointment) 時間設定：";
+        lblRadio.innerText = "按特定預約時間 (5分鐘/單位)";
+        startInput.step = "300";
+        endInput.step = "300";
+        ruleText.innerText = "* 規定：以 5 分鐘為單位，最少 0.25 小時 (15 分鐘)，最多 2 小時";
+        document.querySelector('input[name="customTimeMode"][value="HOURLY"]').checked = true;
+        toggleCustomTimeMode('HOURLY');
+      } else if (type === 'Outside') {
+        divCustom.classList.remove('hidden');
+        radioSessionContainer.classList.remove('hidden');
+        customTitle.innerText = "⏰ 外勤公幹 (Outside Work) 時間設定模式：";
+        lblRadio.innerText = "按特定時間 (5分鐘/節)";
+        startInput.step = "300";
+        endInput.step = "300";
+        ruleText.innerText = "* 規定：以 5 分鐘為一節 (例如 10:05, 14:35)";
       } else {
-        divTo.classList.add('hidden');
-        // 切換回標準日曆時段
-        toggleToTimeMode('SESSION');
+        divCustom.classList.add('hidden');
+        toggleCustomTimeMode('SESSION');
       }
+      calcCustomHours();
     }
 
-    function toggleToTimeMode(mode) {
-      const divHourly = document.getElementById('divToHourlyInputs');
+    function toggleCustomTimeMode(mode) {
+      const divHourly = document.getElementById('divCustomHourlyInputs');
       const divStd = document.getElementById('divStandardDateSession');
       if (mode === 'HOURLY') {
         divHourly.classList.remove('hidden');
         divStd.classList.add('hidden');
-        calcToHours();
+        calcCustomHours();
       } else {
         divHourly.classList.add('hidden');
         divStd.classList.remove('hidden');
       }
     }
 
-    function calcToHours() {
-      const startT = document.getElementById('toStartTime').value;
-      const endT = document.getElementById('toEndTime').value;
+    function calcCustomHours() {
+      const type = document.getElementById('applyLeaveType').value;
+      const startT = document.getElementById('customStartTime').value;
+      const endT = document.getElementById('customEndTime').value;
       if (!startT || !endT) return;
 
       const [sh, sm] = startT.split(':').map(Number);
@@ -1269,24 +1538,49 @@
       const endMins = eh * 60 + em;
       const diff = endMins - startMins;
 
-      const textEl = document.getElementById('toCalcHoursText');
+      const textEl = document.getElementById('customCalcHoursText');
       if (diff <= 0) {
         textEl.innerText = "結束時間必須大於開始時間";
         textEl.className = "text-rose-600 font-bold";
       } else {
         const hours = (diff / 60).toFixed(2);
-        const valid15 = (sm % 15 === 0) && (em % 15 === 0);
-        const validMin = diff >= 90;
 
-        if (!valid15) {
-          textEl.innerText = `${hours} 小時 (非 15 分鐘倍數)`;
-          textEl.className = "text-rose-600 font-bold";
-        } else if (!validMin) {
-          textEl.innerText = `${hours} 小時 (未滿 1.5 小時)`;
-          textEl.className = "text-rose-600 font-bold";
-        } else {
-          textEl.innerText = `${hours} 小時 (${diff} 分鐘，符合規定)`;
-          textEl.className = "text-emerald-600 font-bold";
+        if (type === 'TO') {
+          const validMin = diff >= 30; // 最少 0.5 小時
+          if (!validMin) {
+            textEl.innerText = `${hours} 小時 (${diff} 分鐘 - 未滿 0.5 小時下限)`;
+            textEl.className = "text-rose-600 font-bold";
+          } else {
+            textEl.innerText = `${hours} 小時 (${diff} 分鐘 - 符合規定)`;
+            textEl.className = "text-emerald-600 font-bold";
+          }
+        } else if (type === 'MA') {
+          const valid5 = (sm % 5 === 0) && (em % 5 === 0);
+          const validMin = diff >= 15; // 最少 0.25 小時 (15 分鐘)
+          const validMax = diff <= 120; // 最多 2 小時 (120 分鐘)
+
+          if (!valid5) {
+            textEl.innerText = `${hours} 小時 (分鐘必須為 5 的倍數)`;
+            textEl.className = "text-rose-600 font-bold";
+          } else if (!validMin) {
+            textEl.innerText = `${hours} 小時 (未滿 0.25 小時 / 15 分鐘)`;
+            textEl.className = "text-rose-600 font-bold";
+          } else if (!validMax) {
+            textEl.innerText = `${hours} 小時 (超過 2 小時上限)`;
+            textEl.className = "text-rose-600 font-bold";
+          } else {
+            textEl.innerText = `${hours} 小時 (${diff} 分鐘 - 符合 MA 規範)`;
+            textEl.className = "text-emerald-600 font-bold";
+          }
+        } else if (type === 'Outside') {
+          const valid5 = (sm % 5 === 0) && (em % 5 === 0);
+          if (!valid5) {
+            textEl.innerText = `${hours} 小時 (非 5 分鐘倍數)`;
+            textEl.className = "text-rose-600 font-bold";
+          } else {
+            textEl.innerText = `${hours} 小時 (${diff} 分鐘，以5分一節)`;
+            textEl.className = "text-emerald-600 font-bold";
+          }
         }
       }
     }
@@ -1319,7 +1613,6 @@
         const dStr = `${y}-${m}-${d}`;
         const dayOfWeek = cur.getDay();
 
-        // 跳過週末 (0=週日, 6=週六) 與法定公眾假期
         if (dayOfWeek !== 0 && dayOfWeek !== 6 && !hkHolidays[dStr]) {
           dates.push(dStr);
         }
@@ -1339,16 +1632,15 @@
       let endSession = "FULL";
       let sessionDisplay = "";
 
-      // 判斷是否為 TO 自訂特定時間模式
-      const isToHourly = (type === 'TO') && (document.querySelector('input[name="toTimeMode"]:checked')?.value === 'HOURLY');
+      const isCustomHourly = (type === 'TO' || type === 'Outside' || type === 'MA') && (document.querySelector('input[name="customTimeMode"]:checked')?.value === 'HOURLY');
 
-      if (isToHourly) {
-        const hDate = document.getElementById('toHourlyDate').value;
-        const startT = document.getElementById('toStartTime').value;
-        const endT = document.getElementById('toEndTime').value;
+      if (isCustomHourly) {
+        const hDate = document.getElementById('customHourlyDate').value;
+        const startT = document.getElementById('customStartTime').value;
+        const endT = document.getElementById('customEndTime').value;
 
         if (!hDate || !startT || !endT) {
-          alert("⚠️ 請完整填寫 TO 請假日期、開始時間與結束時間！");
+          alert("⚠️ 請完整填寫日期、開始時間與結束時間！");
           return;
         }
 
@@ -1361,21 +1653,33 @@
           return;
         }
 
-        // 檢驗以 15 分鐘為單位一節
-        if (sm % 15 !== 0 || em % 15 !== 0) {
-          alert("⚠️ 補假 (TO) 必須以 15 分鐘為單位一節（例如 09:00, 09:15, 09:30, 09:45）！");
-          return;
-        }
-
-        // 檢驗至少請 1 個半鐘 (90 分鐘)
-        if (diffMins < 90) {
-          alert(`⚠️ 補假 (TO) 至少必須請 1.5 小時（一個半鐘）！目前所選為 ${(diffMins / 60).toFixed(2)} 小時。`);
-          return;
+        if (type === 'TO') {
+          if (diffMins < 30) {
+            alert(`⚠️ 補假 (TO) 最少時長為 0.5 小時 (30 分鐘)！目前所選為 ${(diffMins / 60).toFixed(2)} 小時。`);
+            return;
+          }
+        } else if (type === 'MA') {
+          if (sm % 5 !== 0 || em % 5 !== 0) {
+            alert("⚠️ 醫療預約 (Medical Appointment) 必須以 5 分鐘為單位！");
+            return;
+          }
+          if (diffMins < 15) {
+            alert(`⚠️ 醫療預約 (MA) 最少時長為 0.25 小時 (15 分鐘)！目前為 ${(diffMins / 60).toFixed(2)} 小時。`);
+            return;
+          }
+          if (diffMins > 120) {
+            alert(`⚠️ 醫療預約 (MA) 單次申請上限為 2 小時！目前所選為 ${(diffMins / 60).toFixed(2)} 小時。`);
+            return;
+          }
+        } else if (type === 'Outside') {
+          if (sm % 5 !== 0 || em % 5 !== 0) {
+            alert("⚠️ 外勤公幹 (Outside Work) 必須以 5 分鐘為單位一節！");
+            return;
+          }
         }
 
         startDate = hDate;
         endDate = hDate;
-        // 映射到 AM 或 PM 做駐校人手初篩
         startSession = sh < 13 ? "AM" : "PM";
         endSession = startSession;
         sessionDisplay = `${startT} - ${endT} (${(diffMins / 60).toFixed(2)}小時)`;
@@ -1391,7 +1695,6 @@
           const mapName = { "FULL": "全日", "AM": "上午", "PM": "下午" };
           sessionDisplay = mapName[startSession] || startSession;
         } else {
-          // 連續期間：某時段的上午/下午/全日至某時段的上午/下午/全日
           startDate = document.getElementById('applyPeriodStartDate').value;
           endDate = document.getElementById('applyPeriodEndDate').value;
           startSession = document.getElementById('applyPeriodStartSession').value;
@@ -1417,6 +1720,14 @@
       if (workingDates.length === 0) {
         alert("⚠️ 所選期間全為週末或公眾假期，無需提出請假！");
         return;
+      }
+
+      // TO 上限不得超過 2 天 (Capped at 2 days)
+      if (type === 'TO') {
+        if (workingDates.length > 2) {
+          alert(`🚫 補假 (TO) 上限規則攔截：單次 TO 申請最高上限為 2 天 (Capped at 2 days)！你所選的區間包含 ${workingDates.length} 個工作日，已超過上限。`);
+          return;
+        }
       }
 
       // 檢查 AL 與 TO 相連規則
@@ -1460,6 +1771,8 @@
         status: "Pending"
       });
 
+      addAuditLog("請假申請提報", `申請人 [${currentUser}] 提交請假單 [${newId}]，假別: ${type}，時段: ${sessionDisplay}，備註: ${remark || '無'}`);
+
       alert(`📝 請假申請單 [${newId}] 已成功送出！\n假別：${type}\n時段：${sessionDisplay}\n等待 Head of Student Affairs 審批。`);
       switchTab('statsTab');
     }
@@ -1481,7 +1794,7 @@
           <tr class="hover:bg-slate-50">
             <td class="p-3 font-mono text-slate-500">${l.id}</td>
             <td class="p-3 font-bold">${l.applicant}</td>
-            <td class="p-3"><span class="badge ${l.type === 'SL' ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800'}">${l.type}</span></td>
+            <td class="p-3"><span class="badge ${l.type === 'SL' ? 'bg-rose-100 text-rose-800' : (l.type === 'MA' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800')}">${l.type}</span></td>
             <td class="p-3">${dateDisplay}</td>
             <td class="p-3 font-medium text-slate-700">${l.sessionDisplay || l.startSession}</td>
             <td class="p-3 text-slate-500">${l.remark || '-'}</td>
@@ -1503,6 +1816,7 @@
     function deleteLeave(id) {
       if (!confirm("確定要刪除此筆申請紀錄嗎？")) return;
       leaveApplications = leaveApplications.filter(l => l.id !== id);
+      addAuditLog("請假記錄刪除", `刪除請假申請單 [${id}]`);
       renderLeaveTable();
       renderCalendar();
     }
@@ -1530,18 +1844,21 @@
         return;
       }
 
+      addAuditLog("WFH 同週交換", `成員 [${currentUser}] 與成員 [${targetU}] 對調 WFH 日子 (${document.getElementById('swapMyDate').value} <-> ${document.getElementById('swapTargetDate').value})`);
       alert(`✅ 已成功向同事 ${targetU} 完成同週 WFH 日子對調！`);
       switchTab('calendarTab');
     }
 
     // ==========================================
-    // 後台管理與審批核心
+    // 後台管理與審批核心 (Admin 唯讀 / Head_sa 批核)
     // ==========================================
     function renderAdminDashboard() {
       renderPendingApprovals();
+      renderAdminSpecialApprovals();
       renderMinStaffSettings();
       renderWfhSchedules();
       renderMemberManagement();
+      renderAuditTrail();
     }
 
     function renderPendingApprovals() {
@@ -1550,6 +1867,20 @@
       document.getElementById('pendingBadgeCount').innerText = pending.length;
       document.getElementById('pendingBadgeCount').classList.toggle('hidden', pending.length === 0);
       document.getElementById('subPendingCount').innerText = pending.length;
+
+      const isHeadSa = currentUser && users[currentUser].role === 'head_sa';
+      const roleNotice = document.getElementById('approvalPermissionNotice');
+      const roleBadge = document.getElementById('roleApprovalBadge');
+
+      if (isHeadSa) {
+        roleNotice.innerText = "你是 Head of Student Affairs，具有正式批核權限。";
+        roleBadge.innerText = "批核模式 (Head of SA)";
+        roleBadge.className = "badge bg-amber-100 text-amber-900 border border-amber-300";
+      } else {
+        roleNotice.innerText = "你是 Admin 角色，目前為唯讀檢視狀態；只有 Head of Student Affairs 擁有批核權限。";
+        roleBadge.innerText = "唯讀檢視模式 (Admin)";
+        roleBadge.className = "badge bg-slate-100 text-slate-700 border border-slate-300";
+      }
 
       if (pending.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">目前沒有待批核的申請。</td></tr>`;
@@ -1560,145 +1891,83 @@
         const isPeriod = l.endDate && l.endDate !== l.startDate;
         const dateDisplay = isPeriod ? `${l.startDate} &rarr; ${l.endDate}` : l.startDate;
 
-        // 抽檢第一日人手
         const duty = calculateOnDutyCount(l.startDate, l.startSession);
         const req = getMinStaffRequirement(l.startDate, l.startSession);
         const willPass = (l.type === 'SL') || ((duty.onDuty - 1) >= req);
 
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="hover:bg-amber-50/40">
             <td class="p-2.5 font-bold">${l.applicant}</td>
-            <td class="p-2.5"><span class="badge bg-indigo-100 text-indigo-800">${l.type}</span></td>
-            <td class="p-2.5">${dateDisplay} <br><span class="text-slate-500 font-medium">${l.sessionDisplay || l.startSession}</span></td>
+            <td class="p-2.5"><span class="badge ${l.type === 'SL' ? 'bg-rose-100 text-rose-800' : (l.type === 'MA' ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800')}">${l.type}</span></td>
+            <td class="p-2.5">${dateDisplay} (${l.sessionDisplay || l.startSession})</td>
             <td class="p-2.5 text-slate-500">${l.remark || '-'}</td>
-            <td class="p-2.5">
-              ${l.type === 'SL' ? 
-                `<span class="text-slate-500 font-semibold">SL 不扣減駐校人手</span>` : 
-                (willPass ? 
-                  `<span class="text-emerald-600 font-semibold">符合門檻 (餘 ${duty.onDuty - 1}/${duty.total} &ge; 低限 ${req})</span>` : 
-                  `<span class="text-rose-600 font-bold">⚠️ 需注意門檻</span>`)
-              }
+            <td class="p-2.5 font-semibold ${willPass ? 'text-emerald-600' : 'text-rose-600'}">
+              ${l.type === 'SL' ? '病假不扣減人手' : (willPass ? `人手充足 (${duty.onDuty-1} >= ${req})` : `人手不足預警 (${duty.onDuty-1} < ${req})`)}
             </td>
-            <td class="p-2.5 space-x-2">
-              <button onclick="decideLeave('${l.id}', 'Approved')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">批准</button>
-              <button onclick="decideLeave('${l.id}', 'Rejected')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold">拒絕</button>
+            <td class="p-2.5">
+              ${isHeadSa ? `
+                <div class="flex space-x-1.5">
+                  <button onclick="approveLeave('${l.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded text-xs">批准</button>
+                  <button onclick="rejectLeave('${l.id}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-2 py-1 rounded text-xs">拒絕</button>
+                </div>
+              ` : `
+                <span class="text-slate-400 font-medium">唯讀檢視</span>
+              `}
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function decideLeave(id, status) {
-      const target = leaveApplications.find(l => l.id === id);
-      if (target) {
-        target.status = status;
-        renderAdminDashboard();
-        renderCalendar();
-        alert(`申請單 ${id} 已標記為 ${status}！`);
-      }
+    function approveLeave(id) {
+      const l = leaveApplications.find(x => x.id === id);
+      if (!l) return;
+      l.status = "Approved";
+      addAuditLog("請假單批核", `Head of SA 批准申請人 [${l.applicant}] 之請假單 [${l.id}] (${l.type} - ${l.sessionDisplay})`);
+      renderPendingApprovals();
+      renderLeaveTable();
+      renderCalendar();
+      alert(`✅ 請假單 [${id}] 已成功批准並自動加入日曆與 Outlook 同步佇列！`);
+    }
+
+    function rejectLeave(id) {
+      const l = leaveApplications.find(x => x.id === id);
+      if (!l) return;
+      l.status = "Rejected";
+      addAuditLog("請假單拒絕", `Head of SA 拒絕申請人 [${l.applicant}] 之請假單 [${l.id}]`);
+      renderPendingApprovals();
+      renderLeaveTable();
+      renderCalendar();
+      alert(`❌ 請假單 [${id}] 已標記為拒絕。`);
     }
 
     // ==========================================
-    // 最低駐校人手設定與重設
+    // 最低駐校輔導員人數設定與重設
     // ==========================================
-    function toggleMinStaffInputs(mode) {
-      const divEnd = document.getElementById('divMinStaffDateEnd');
-      const divWeekday = document.getElementById('divMinStaffWeekday');
-      const lblStart = document.getElementById('lblMinStaffDateStart');
-
-      if (mode === 'SINGLE_DATE') {
-        divEnd.classList.add('hidden');
-        divWeekday.classList.add('hidden');
-        lblStart.innerText = "指定特例日期：";
-      } else if (mode === 'DATE_RANGE') {
-        divEnd.classList.remove('hidden');
-        divWeekday.classList.add('hidden');
-        lblStart.innerText = "開始日期：";
-      } else {
-        divEnd.classList.remove('hidden');
-        divWeekday.classList.remove('hidden');
-        lblStart.innerText = "開始日期：";
-      }
-    }
-
-    function saveBaseMinStaff() {
-      const val = parseInt(document.getElementById('baseMinStaffInput').value);
-      if (!isNaN(val) && val >= 0) {
-        baseMinStaff = val;
-        renderCalendar();
-        alert(`✅ 基準最低駐校人數已更新為 ${baseMinStaff} 人！`);
-      }
-    }
-
-    function handleAddMinStaffRule(e) {
-      e.preventDefault();
-      const mode = document.getElementById('minStaffRuleMode').value;
-      const startDate = document.getElementById('minStaffStartDate').value;
-      const endDate = document.getElementById('minStaffEndDate').value || startDate;
-      const weekday = document.getElementById('minStaffWeekday').value;
-      const session = document.getElementById('minStaffSession').value;
-      const requiredCount = parseInt(document.getElementById('minStaffRequiredCount').value) || 2;
-
-      minStaffRules.push({
-        id: "msr-" + Date.now(),
-        mode, startDate, endDate, weekday, session, requiredCount
-      });
-
-      renderMinStaffSettings();
-      renderCalendar();
-      alert("✅ 已成功新增最低駐校人手規則！");
-    }
-
-    function deleteMinStaffRule(id) {
-      if (!confirm("確定刪除此門檻規則嗎？")) return;
-      minStaffRules = minStaffRules.filter(r => r.id !== id);
-      renderMinStaffSettings();
-      renderCalendar();
-    }
-
-    function resetMinStaffRules() {
-      if (!confirm("確定要重設所有最低駐校輔導員人數設定嗎？\n這將清除所有自訂門檻規則並恢復系統基準 (2 人)。")) return;
-      baseMinStaff = defaultBaseMinStaff;
-      minStaffRules = [];
-      document.getElementById('baseMinStaffInput').value = baseMinStaff;
-      renderMinStaffSettings();
-      renderCalendar();
-      alert("🔄 最低駐校輔導員人數已成功重設為預設值！");
-    }
-
     function renderMinStaffSettings() {
       document.getElementById('baseMinStaffInput').value = baseMinStaff;
       const tbody = document.getElementById('minStaffRulesTableBody');
       if (!tbody) return;
 
       if (minStaffRules.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">目前無額外特例規則，全體依日常基準 (${baseMinStaff} 人) 運作。</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">目前未設立任何自訂門檻規則，全依日常基準 (${baseMinStaff} 人) 計算。</td></tr>`;
         return;
       }
 
-      const weekdayNames = { "1": "星期一", "2": "星期二", "3": "星期三", "4": "星期四", "5": "星期五" };
+      const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
 
       tbody.innerHTML = minStaffRules.map(r => {
-        let typeStr = "";
-        let rangeStr = "";
-
-        if (r.mode === 'SINGLE_DATE') {
-          typeStr = "某日 (單日)";
-          rangeStr = r.startDate;
-        } else if (r.mode === 'DATE_RANGE') {
-          typeStr = "某日期到某日期";
-          rangeStr = `${r.startDate} &rarr; ${r.endDate}`;
-        } else {
-          typeStr = "區間逢星期幾";
-          rangeStr = `${r.startDate} &rarr; ${r.endDate} (逢${weekdayNames[r.weekday]})`;
-        }
+        let desc = "";
+        if (r.mode === 'SINGLE_DATE') desc = r.startDate;
+        else if (r.mode === 'DATE_RANGE') desc = `${r.startDate} 至 ${r.endDate}`;
+        else if (r.mode === 'RANGE_WEEKDAY') desc = `${r.startDate} 至 ${r.endDate} (逢星期${weekdayNames[r.weekday]})`;
 
         return `
           <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold">${typeStr}</td>
-            <td class="p-2.5">${rangeStr}</td>
-            <td class="p-2.5">${r.session}</td>
-            <td class="p-2.5 font-bold text-indigo-700">${r.requiredCount} 人</td>
+            <td class="p-2.5 font-bold">${r.mode}</td>
+            <td class="p-2.5">${desc}</td>
+            <td class="p-2.5 font-semibold text-indigo-700">${r.session}</td>
+            <td class="p-2.5 font-bold text-amber-900">${r.requiredCount} 人</td>
             <td class="p-2.5">
               <button onclick="deleteMinStaffRule('${r.id}')" class="text-rose-600 hover:underline">刪除</button>
             </td>
@@ -1707,25 +1976,130 @@
       }).join('');
     }
 
+    function toggleMinStaffInputs(mode) {
+      const divEnd = document.getElementById('divMinStaffDateEnd');
+      const divWk = document.getElementById('divMinStaffWeekday');
+      const lblStart = document.getElementById('lblMinStaffDateStart');
+
+      if (mode === 'SINGLE_DATE') {
+        divEnd.classList.add('hidden');
+        divWk.classList.add('hidden');
+        lblStart.innerText = "指定日期：";
+      } else if (mode === 'DATE_RANGE') {
+        divEnd.classList.remove('hidden');
+        divWk.classList.add('hidden');
+        lblStart.innerText = "開始日期：";
+      } else {
+        divEnd.classList.remove('hidden');
+        divWk.classList.remove('hidden');
+        lblStart.innerText = "開始日期：";
+      }
+    }
+
+    function saveBaseMinStaff() {
+      const val = parseInt(document.getElementById('baseMinStaffInput').value);
+      if (isNaN(val) || val < 0) return;
+      baseMinStaff = val;
+      addAuditLog("人手門檻修改", `修改日常基準門檻為 ${baseMinStaff} 人`);
+      alert(`✅ 日常最低駐校基準人數已設定為 ${baseMinStaff} 人！`);
+      renderCalendar();
+    }
+
+    function handleAddMinStaffRule(e) {
+      e.preventDefault();
+      const mode = document.getElementById('minStaffRuleMode').value;
+      const startDate = document.getElementById('minStaffStartDate').value;
+      const endDate = document.getElementById('minStaffEndDate').value;
+      const weekday = document.getElementById('minStaffWeekday').value;
+      const session = document.getElementById('minStaffSession').value;
+      const requiredCount = parseInt(document.getElementById('minStaffRequiredCount').value);
+
+      minStaffRules.push({
+        id: "msr-" + Date.now(),
+        mode, startDate, endDate, weekday, session, requiredCount
+      });
+
+      addAuditLog("人手門檻規則新增", `新增特例門檻 [${mode}]，時段: ${session}，最低人數: ${requiredCount}`);
+      alert("✅ 已新增自訂駐校人手門檻特例！");
+      renderMinStaffSettings();
+      renderCalendar();
+    }
+
+    function resetMinStaffRules() {
+      if (!confirm("確定要重設最低駐校輔導員人數嗎？\n此動作將清除所有特例門檻規則，並將基準人數恢復為預設值 (2人)！")) return;
+      baseMinStaff = defaultBaseMinStaff;
+      minStaffRules = [];
+      addAuditLog("人手門檻重設", `重設全體最低駐校門檻規則，恢復預設基準值 ${defaultBaseMinStaff} 人`);
+      renderMinStaffSettings();
+      renderCalendar();
+      alert("🔄 已成功重設最低駐校輔導員人數與特例規則！");
+    }
+
+    function deleteMinStaffRule(id) {
+      minStaffRules = minStaffRules.filter(r => r.id !== id);
+      addAuditLog("人手門檻規則刪除", `刪除特例門檻規則 [${id}]`);
+      renderMinStaffSettings();
+      renderCalendar();
+    }
+
     // ==========================================
-    // WFH 排程管理
+    // WFH 日期與排程管理
     // ==========================================
+    function renderWfhSchedules() {
+      const userSel = document.getElementById('wfhTargetUser');
+      if (userSel) {
+        userSel.innerHTML = "";
+        Object.keys(users).filter(u => users[u].role === 'counselor').forEach(u => {
+          userSel.innerHTML += `<option value="${u}">輔導員 ${u}</option>`;
+        });
+      }
+
+      const tbody = document.getElementById('wfhScheduleTableBody');
+      if (!tbody) return;
+
+      if (wfhSchedules.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">目前未排定任何固定 WFH 排程。</td></tr>`;
+        return;
+      }
+
+      const weekdayNames = ["日", "一", "二", "三", "四", "五", "六"];
+
+      tbody.innerHTML = wfhSchedules.map(s => {
+        let desc = "";
+        if (s.mode === 'SINGLE_DATE') desc = s.startDate;
+        else if (s.mode === 'DATE_RANGE') desc = `${s.startDate} 至 ${s.endDate}`;
+        else if (s.mode === 'RANGE_WEEKDAY') desc = `${s.startDate} 至 ${s.endDate} (逢星期${weekdayNames[s.weekday]})`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold text-sky-800">${s.user}</td>
+            <td class="p-2.5">${s.mode}</td>
+            <td class="p-2.5">${desc}</td>
+            <td class="p-2.5 font-semibold text-slate-700">${s.session}</td>
+            <td class="p-2.5">
+              <button onclick="deleteWfhSchedule('${s.id}')" class="text-rose-600 hover:underline">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function toggleWfhScheduleInputs(mode) {
       const divEnd = document.getElementById('divWfhDateEnd');
-      const divWeekday = document.getElementById('divWfhWeekday');
+      const divWk = document.getElementById('divWfhWeekday');
       const lblStart = document.getElementById('lblWfhDateStart');
 
       if (mode === 'SINGLE_DATE') {
         divEnd.classList.add('hidden');
-        divWeekday.classList.add('hidden');
+        divWk.classList.add('hidden');
         lblStart.innerText = "指定 WFH 日期：";
       } else if (mode === 'DATE_RANGE') {
         divEnd.classList.remove('hidden');
-        divWeekday.classList.add('hidden');
+        divWk.classList.add('hidden');
         lblStart.innerText = "開始日期：";
       } else {
         divEnd.classList.remove('hidden');
-        divWeekday.classList.remove('hidden');
+        divWk.classList.remove('hidden');
         lblStart.innerText = "開始日期：";
       }
     }
@@ -1735,7 +2109,7 @@
       const user = document.getElementById('wfhTargetUser').value;
       const mode = document.getElementById('wfhScheduleMode').value;
       const startDate = document.getElementById('wfhStartDate').value;
-      const endDate = document.getElementById('wfhEndDate').value || startDate;
+      const endDate = document.getElementById('wfhEndDate').value;
       const weekday = document.getElementById('wfhWeekday').value;
       const session = document.getElementById('wfhSession').value;
 
@@ -1744,97 +2118,51 @@
         user, mode, startDate, endDate, weekday, session
       });
 
+      addAuditLog("WFH 排程新增", `為成員 [${user}] 新增 WFH 排程 (${mode})，時段: ${session}`);
+      alert(`✅ 已為成員 ${user} 新增 WFH 排程！`);
       renderWfhSchedules();
       renderCalendar();
-      alert(`✅ 已為成員 ${user} 新增 WFH 排程！`);
     }
 
     function deleteWfhSchedule(id) {
-      if (!confirm("確定刪除此 WFH 排程嗎？")) return;
       wfhSchedules = wfhSchedules.filter(s => s.id !== id);
+      addAuditLog("WFH 排程刪除", `刪除 WFH 排程 [${id}]`);
       renderWfhSchedules();
       renderCalendar();
     }
 
-    function renderWfhSchedules() {
-      const userSelect = document.getElementById('wfhTargetUser');
-      if (userSelect) {
-        userSelect.innerHTML = Object.keys(users)
-          .filter(u => users[u].role === 'counselor')
-          .map(u => `<option value="${u}">輔導員 ${u}</option>`)
-          .join('');
-      }
-
-      const tbody = document.getElementById('wfhScheduleTableBody');
-      if (!tbody) return;
-
-      if (wfhSchedules.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">目前尚無已排定的 WFH 排程。</td></tr>`;
-        return;
-      }
-
-      const weekdayNames = { "1": "星期一", "2": "星期二", "3": "星期三", "4": "星期四", "5": "星期五" };
-
-      tbody.innerHTML = wfhSchedules.map(s => {
-        let typeStr = "";
-        let rangeStr = "";
-
-        if (s.mode === 'SINGLE_DATE') {
-          typeStr = "某日 (單日)";
-          rangeStr = s.startDate;
-        } else if (s.mode === 'DATE_RANGE') {
-          typeStr = "某日期到某日期";
-          rangeStr = `${s.startDate} &rarr; ${s.endDate}`;
-        } else {
-          typeStr = "區間逢星期幾";
-          rangeStr = `${s.startDate} &rarr; ${s.endDate} (逢${weekdayNames[s.weekday]})`;
-        }
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2.5 font-bold">${s.user}</td>
-            <td class="p-2.5">${typeStr}</td>
-            <td class="p-2.5">${rangeStr}</td>
-            <td class="p-2.5">${s.session}</td>
-            <td class="p-2.5">
-              <button onclick="deleteWfhSchedule('${s.id}')" class="text-rose-600 hover:underline">刪除</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
     // ==========================================
-    // 團隊成員管理與密碼重設
+    // 團隊成員管理與密碼重設 (支援更改帳號代號)
     // ==========================================
     function renderMemberManagement() {
       const tbody = document.getElementById('memberManagementBody');
       if (!tbody) return;
 
-      const roleLabels = {
-        "counselor": "輔導員 (Counsellor)",
-        "admin": "系統管理員 (Admin)",
-        "head_sa": "學生事務主管 (Head of Student Affairs)"
-      };
+      tbody.innerHTML = Object.keys(users).map(code => {
+        const u = users[code];
+        const isProtected = (code === 'head_sa' || code === 'admin');
 
-      tbody.innerHTML = Object.keys(users).map(u => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2.5 font-bold">${u}</td>
-          <td class="p-2.5">
-            <span class="badge ${users[u].role === 'head_sa' ? 'bg-amber-100 text-amber-900 border border-amber-300' : (users[u].role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-800')}">
-              ${roleLabels[users[u].role] || users[u].role}
-            </span>
-          </td>
-          <td class="p-2.5 text-slate-500">${users[u].email || '(尚未設定)'}</td>
-          <td class="p-2.5 space-x-2">
-            <button onclick="editMemberProfile('${u}')" class="text-indigo-600 hover:underline font-medium">編輯資料</button>
-            <button onclick="resetMemberPass('${u}')" class="text-amber-600 hover:underline font-medium">重設密碼</button>
-            ${(u !== 'head_sa' && u !== 'admin') ? `
-              <button onclick="deleteMember('${u}')" class="text-rose-600 hover:underline font-medium">刪除</button>
-            ` : '<span class="text-slate-400 text-[11px]">不可刪除</span>'}
-          </td>
-        </tr>
-      `).join('');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-bold">${code}</td>
+            <td class="p-2.5">
+              <span class="badge ${u.role === 'head_sa' ? 'bg-amber-100 text-amber-800' : (u.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700')}">
+                ${u.role}
+              </span>
+            </td>
+            <td class="p-2.5 text-slate-500">${u.email || '<span class="text-slate-300">未登記</span>'}</td>
+            <td class="p-2.5 space-x-2">
+              <button onclick="editMember('${code}')" class="text-indigo-600 hover:underline font-semibold">編輯資料</button>
+              <button onclick="resetMemberPass('${code}')" class="text-amber-700 hover:underline font-semibold">重設密碼</button>
+              ${!isProtected ? `
+                <button onclick="deleteMember('${code}')" class="text-rose-600 hover:underline font-semibold">刪除</button>
+              ` : `
+                <span class="text-slate-300">系統核心</span>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function handleAddMember(e) {
@@ -1843,107 +2171,149 @@
       const role = document.getElementById('newMemberRole').value;
       const email = document.getElementById('newMemberEmail').value.trim();
 
-      if (!code) return;
       if (users[code]) {
-        alert("⚠️ 此帳號代號已存在，請使用其他代號！");
+        alert("❌ 此帳號代號已存在，請使用不同代號！");
         return;
       }
 
       users[code] = { role, pass: "3746", email };
+      addAuditLog("團隊成員新增", `新增成員 [${code}]，角色: ${role}，電郵: ${email || '無'}`);
+      alert(`✅ 帳號 [${code}] 建立成功！預設密碼已生效。`);
       document.getElementById('newMemberCode').value = "";
       document.getElementById('newMemberEmail').value = "";
-
-      renderMemberManagement();
-      renderWfhSchedules();
-      alert(`✅ 團隊人員 [${code}] 已建立！身分：${role}`);
-    }
-
-    function editMemberProfile(u) {
-      const currentRole = users[u].role;
-      const currentEmail = users[u].email || "";
-
-      let newRole = currentRole;
-      if (u !== 'head_sa' && u !== 'admin') {
-        const roleChoice = prompt(`為成員 [${u}] 設定角色：\n1. counselor (輔導員)\n2. admin (管理員)\n3. head_sa (學生事務主管)`, currentRole);
-        if (roleChoice) {
-          if (roleChoice === '1') newRole = 'counselor';
-          else if (roleChoice === '2') newRole = 'admin';
-          else if (roleChoice === '3') newRole = 'head_sa';
-          else if (['counselor', 'admin', 'head_sa'].includes(roleChoice)) newRole = roleChoice;
-        }
-      }
-
-      const newEmail = prompt(`請輸入成員 [${u}] 的註冊電郵：`, currentEmail);
-      if (newEmail !== null) {
-        users[u].role = newRole;
-        users[u].email = newEmail.trim();
-        renderMemberManagement();
-        updateAuthUI();
-        alert(`✅ 成員 [${u}] 的資料已更新！`);
-      }
-    }
-
-    function deleteMember(u) {
-      if (u === 'head_sa' || u === 'admin') {
-        alert("⚠️ 系統安全限制：不可刪除 Head of Student Affairs 或 Admin 角色！");
-        return;
-      }
-      if (!confirm(`確定要刪除成員 ${u} 嗎？此操作不可逆。`)) return;
-      delete users[u];
       renderMemberManagement();
       renderWfhSchedules();
       renderCalendar();
     }
 
-    function resetMemberPass(u) {
-      const newP = prompt(`請輸入為成員 [${u}] 設定的新密碼：`);
+    function editMember(oldCode) {
+      const u = users[oldCode];
+      const newCode = prompt("請輸入該成員的【帳號代號】：", oldCode);
+      if (!newCode || !newCode.trim()) return;
+      const trimmedCode = newCode.trim().toUpperCase();
+
+      const newRole = prompt("請輸入角色 (counselor / admin / head_sa)：", u.role);
+      if (!newRole || !['counselor', 'admin', 'head_sa'].includes(newRole.trim())) {
+        alert("角色無效，必須為 counselor, admin 或 head_sa");
+        return;
+      }
+
+      const newEmail = prompt("請輸入註冊電郵：", u.email || "");
+
+      // 若修改代號進行級聯遷移
+      if (trimmedCode !== oldCode) {
+        if (users[trimmedCode]) {
+          alert("❌ 新代號已被佔用！");
+          return;
+        }
+        if (oldCode === 'head_sa' || oldCode === 'admin') {
+          alert("⚠️ 系統保護：head_sa 及 admin 帳號代號不可更名！");
+          return;
+        }
+
+        users[trimmedCode] = { role: newRole.trim(), pass: u.pass, email: (newEmail || "").trim() };
+        delete users[oldCode];
+
+        leaveApplications.forEach(l => { if (l.applicant === oldCode) l.applicant = trimmedCode; });
+        wfhSchedules.forEach(s => { if (s.user === oldCode) s.user = trimmedCode; });
+
+        addAuditLog("團隊成員改名", `將成員 [${oldCode}] 代號變更為 [${trimmedCode}] 並遷移相關紀錄。`);
+        alert(`✅ 成員代號已成功更新為 [${trimmedCode}]！`);
+      } else {
+        users[oldCode].role = newRole.trim();
+        users[oldCode].email = (newEmail || "").trim();
+        addAuditLog("團隊成員修改", `更新成員 [${oldCode}] 資料 (角色: ${newRole}, 電郵: ${newEmail})`);
+        alert(`✅ 成員 [${oldCode}] 資料已更新！`);
+      }
+
+      renderMemberManagement();
+      renderWfhSchedules();
+      renderCalendar();
+      updateAuthUI();
+    }
+
+    function resetMemberPass(code) {
+      const newP = prompt(`請輸入為成員 [${code}] 設定的新密碼：`);
       if (newP) {
-        users[u].pass = newP;
-        alert(`✅ 成員 [${u}] 的密碼已重設完成！`);
+        users[code].pass = newP;
+        addAuditLog("密碼重設", `管理員為成員 [${code}] 重設登入密碼。`);
+        alert(`✅ 成員 [${code}] 密碼已更新！`);
       }
     }
 
+    function deleteMember(code) {
+      if (code === 'head_sa' || code === 'admin') {
+        alert("🚫 嚴禁刪除 Head of Student Affairs 與 Admin 角色！");
+        return;
+      }
+      if (!confirm(`確定要刪除成員 [${code}] 嗎？`)) return;
+      delete users[code];
+      addAuditLog("團隊成員刪除", `刪除成員 [${code}]`);
+      renderMemberManagement();
+      renderWfhSchedules();
+      renderCalendar();
+    }
+
     // ==========================================
-    // 匯出 CSV 與 .ics 工具函式
+    // 審計日誌 (Audit Trail) 與匯出
     // ==========================================
-    function exportCsvList() {
-      let csv = "ID,Applicant,Type,StartDate,EndDate,Session,Remark,Status\n";
-      leaveApplications.forEach(l => {
-        csv += `${l.id},${l.applicant},${l.type},${l.startDate},${l.endDate || l.startDate},"${l.sessionDisplay || l.startSession}","${(l.remark || '').replace(/"/g, '""')}",${l.status}\n`;
+    function renderAuditTrail() {
+      const tbody = document.getElementById('auditTrailTableBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = auditLogs.map(log => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 font-mono text-slate-500">${log.timestamp}</td>
+          <td class="p-2.5 font-bold">${log.operator}</td>
+          <td class="p-2.5"><span class="badge bg-slate-100 text-slate-700">${log.category}</span></td>
+          <td class="p-2.5 text-slate-600">${log.details}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportAuditTrailCsv() {
+      let csv = "\uFEFF單號,時間戳,操作者,操作類別,詳情\n";
+      auditLogs.forEach(l => {
+        csv += `"${l.id}","${l.timestamp}","${l.operator}","${l.category}","${l.details.replace(/"/g, '""')}"\n`;
       });
-      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `leave_records_${Date.now()}.csv`;
-      link.click();
+      downloadFile(csv, "text/csv;charset=utf-8;", "audit_trail.csv");
+    }
+
+    function exportCsvList() {
+      let csv = "\uFEFF單號,申請人,假別,開始日期,結束日期,時段/時間,備註,審批狀態\n";
+      leaveApplications.forEach(l => {
+        csv += `"${l.id}","${l.applicant}","${l.type}","${l.startDate}","${l.endDate || l.startDate}","${l.sessionDisplay || l.startSession}","${(l.remark || '').replace(/"/g, '""')}","${l.status}"\n`;
+      });
+      downloadFile(csv, "text/csv;charset=utf-8;", "leave_applications.csv");
     }
 
     function exportHkHolidaysIcs() {
-      let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//HK Holidays//ZH\n";
-      for (const [date, name] of Object.entries(hkHolidays)) {
-        const dStr = date.replace(/-/g, "");
-        ics += `BEGIN:VEVENT\nUID:${dStr}@holiday\nDTSTART;VALUE=DATE:${dStr}\nSUMMARY:${name}\nEND:VEVENT\n`;
+      let ics = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Counselor Leave System//HK Holidays//ZH\nCALSCALE:GREGORIAN\n";
+      for (let date in hkHolidays) {
+        const dClean = date.replace(/-/g, "");
+        ics += "BEGIN:VEVENT\n";
+        ics += `UID:hk-holiday-${dClean}@counseling\n`;
+        ics += `DTSTART;VALUE=DATE:${dClean}\n`;
+        ics += `SUMMARY:${hkHolidays[date]}\n`;
+        ics += "STATUS:CONFIRMED\nEND:VEVENT\n";
       }
       ics += "END:VCALENDAR";
-      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
-      const link = document.createElement("a");
+      downloadFile(ics, "text/calendar;charset=utf-8;", "hk_holidays_2026_2027.ics");
+    }
+
+    function downloadFile(content, mime, filename) {
+      const blob = new Blob([content], { type: mime });
+      const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = "HK_Public_Holidays.ics";
+      link.download = filename;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     }
 
     // ==========================================
-    // Outlook 同步中心操作
+    // Outlook 共享日曆同步彈窗
     // ==========================================
-    function setProtocol(proto) {
-      const input = document.getElementById('icsFeedUrlInput');
-      if (proto === 'webcal') {
-        input.value = input.value.replace(/^https?:\/\//i, "webcal://");
-      } else {
-        input.value = input.value.replace(/^webcal:\/\//i, "https://");
-      }
-    }
-
     function openOutlookSyncModal() {
       document.getElementById('outlookSyncModal').classList.remove('hidden');
     }
@@ -1954,9 +2324,19 @@
     function copyIcsFeedUrl() {
       const input = document.getElementById('icsFeedUrlInput');
       input.select();
-      navigator.clipboard.writeText(input.value);
-      alert("📋 訂閱網址已複製！可在 Outlook 行事曆中貼上訂閱。");
+      input.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(input.value).then(() => {
+        alert("✅ 專屬訂閱網址已複製至剪貼簿！請在 Outlook 點選「從網際網路訂閱」並貼上。");
+      }).catch(() => {
+        alert("請手動選取並複製網址。");
+      });
+    }
+
+    function setProtocol(proto) {
+      const base = "script.google.com/macros/s/AKfycbyjTevUb1oSQrYA-zX5UoyjAECDi8-TTqv2ib-8nyf0L8QHjmrtdWKMGeLaigaIVW4USw/exec";
+      document.getElementById('icsFeedUrlInput').value = `${proto}://${base}`;
     }
   </script>
 </body>
 </html>
+```
